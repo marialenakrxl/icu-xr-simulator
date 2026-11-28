@@ -1,0 +1,272 @@
+{
+  "schema_version": "1.0",
+  "scenario_meta": {
+    "id": "icu_scenario_cardiac_v1",
+    "title": "ΜΕΘ: Καρδιακή Επεισοδιακή Διαχείριση",
+    "description": "Σενάριο διαχείρισης καρδιακής επιπλοκής με χρήση αναπνευστήρα και υποχρεωτική ψηφιακή τεκμηρίωση.",
+    "estimated_duration_minutes": 10,
+    "difficulty": "Intermediate",
+    "learning_goals": [
+      "Αναγνώριση καρδιακής κρίσης",
+      "Αλληλεπίδραση με hotspots",
+      "Χρήση Documentation Gates στο e-Health module",
+      "Τήρηση πρωτοκόλλου κλιμάκωσης"
+    ]
+  },
+  "initial_state": {
+    "time_elapsed": 0,
+    "current_score": 100,
+    "flags": {
+      "assessment_complete": false,
+      "oxygen_adjusted": false,
+      "documentation_1_complete": false,
+      "escalation_complete": false,
+      "documentation_2_complete": false
+    },
+    "vitals": {
+      "hr": 130,
+      "spo2": 92,
+      "rr": 28,
+      "bp": "140/90",
+      "temp": 37.2
+    },
+    "ui": {
+      "active_hotspots": [
+        "monitor",
+        "patient",
+        "ventilator",
+        "ehr",
+        "call"
+      ],
+      "monitor_alert": true
+    }
+  },
+  "hotspots": [
+    {
+      "id": "monitor",
+      "label": "Μόνιτορ Ζωτικών"
+    },
+    {
+      "id": "patient",
+      "label": "Ασθενής / Κλίνη"
+    },
+    {
+      "id": "ventilator",
+      "label": "Αναπνευστήρας"
+    },
+    {
+      "id": "ehr",
+      "label": "Τερματικό EHR"
+    },
+    {
+      "id": "call",
+      "label": "Κουμπί Κλήσης"
+    }
+  ],
+  "ehr_config": {
+    "forms": {
+      "assessment_form": {
+        "title": "Κλινική Αξιολόγηση",
+        "fields": [ "observation" ]
+      },
+      "intervention_form": {
+        "title": "Παρεμβάσεις / Ρυθμίσεις",
+        "fields": [ "fio2" ]
+      },
+      "communication_log": {
+        "title": "Ημερολόγιο Επικοινωνίας",
+        "fields": [ "communication" ]
+      }
+    }
+  },
+  "rules": {
+    "global_rules": [
+      {
+        "id": "rule_cardiac_alert",
+        "condition": { "vitals.hr": { "gt": 120 } },
+        "effects": [
+          {
+            "type": "ui_visual",
+            "target": "monitor",
+            "state": "blinking_red"
+          },
+          {
+            "type": "ui_toast",
+            "style": "danger",
+            "message": "ΣΥΝΑΓΕΡΜΟΣ: Καρδιακή ταχυκαρδία!"
+          }
+        ]
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "n1_start",
+      "type": "message",
+      "text": "Βρίσκεστε στη ΜΕΘ. Ο ασθενής στην κλίνη 2 εμφανίζει ταχυκαρδία. Το μόνιτορ δείχνει HR: 130 bpm.",
+      "next_node_id": "n2_initial_decision"
+    },
+    {
+      "id": "n2_initial_decision",
+      "type": "decision",
+      "text": "Ποια είναι η πρώτη σας ενέργεια;",
+      "options": [
+        {
+          "id": "opt_assess",
+          "label": "Άμεση αξιολόγηση ασθενούς",
+          "target_hotspot": "patient",
+          "effects": {
+            "score_delta": 10,
+            "state_update": { "flags.assessment_complete": true },
+            "toast": "Παρατηρείτε ταχυκαρδία και δύσπνοια."
+          },
+          "next_node_id": "n3_intervention"
+        },
+        {
+          "id": "opt_check_monitor",
+          "label": "Έλεγχος μόνιτορ ζωτικών",
+          "target_hotspot": "monitor",
+          "effects": {
+            "score_delta": 5,
+            "toast": "Βλέπετε υψηλό HR τα τελευταία λεπτά."
+          },
+          "next_node_id": "n3_intervention"
+        }
+      ]
+    },
+    {
+      "id": "n3_intervention",
+      "type": "decision",
+      "text": "Χρειάζεται παρέμβαση στον αναπνευστήρα ή στα ζωτικά;",
+      "options": [
+        {
+          "id": "opt_adjust_oxygen",
+          "label": "Ρύθμιση οξυγόνου",
+          "target_hotspot": "ventilator",
+          "effects": {
+            "state_update": { "flags.oxygen_adjusted": true },
+            "vitals_update": {
+              "spo2": 95,
+              "hr": 120
+            },
+            "score_delta": 15,
+            "toast": "Η ρύθμιση έγινε. Σταθεροποίηση ζωτικών."
+          },
+          "next_node_id": "n4_gate_documentation_1"
+        },
+        {
+          "id": "opt_do_nothing",
+          "label": "Καμία αλλαγή",
+          "target_hotspot": "patient",
+          "effects": {
+            "vitals_update": {
+              "spo2": 88,
+              "hr": 135
+            },
+            "score_delta": -15,
+            "toast": "Ο ασθενής παραμένει σε κρίσιμη κατάσταση."
+          },
+          "next_node_id": "n4_gate_documentation_1"
+        }
+      ]
+    },
+    {
+      "id": "n4_gate_documentation_1",
+      "type": "gate",
+      "text": "GATE: Τεκμηρίωση αξιολόγησης και παρέμβασης.",
+      "description": "Συμπληρώστε τα απαιτούμενα πεδία στο EHR πριν συνεχίσετε.",
+      "gate_requirements": {
+        "target_hotspot": "ehr",
+        "required_forms": [
+          {
+            "form_id": "assessment_form",
+            "fields": [ "observation" ]
+          },
+          {
+            "form_id": "intervention_form",
+            "fields": [ "fio2" ]
+          }
+        ]
+      },
+      "feedback_blocked": "Πρέπει να συμπληρώσετε την παρατήρηση ασθενούς και τη ρύθμιση FiO2 στο EHR.",
+      "feedback_success": "Η τεκμηρίωση αποθηκεύτηκε.",
+      "effects_on_pass": {
+        "state_update": { "flags.documentation_1_complete": true },
+        "score_delta": 10
+      },
+      "next_node_id": "n5_reassessment"
+    },
+    {
+      "id": "n5_reassessment",
+      "type": "message",
+      "text": "5 λεπτά αργότερα, η κατάσταση έχει βελτιωθεί αλλά ο ασθενής παραμένει ταχυκαρδικός.",
+      "next_node_id": "n6_escalation_decision"
+    },
+    {
+      "id": "n6_escalation_decision",
+      "type": "decision",
+      "text": "Χρειάζεται περαιτέρω ενέργεια;",
+      "options": [
+        {
+          "id": "opt_call_doc",
+          "label": "Κλήση υπεύθυνου ιατρού",
+          "target_hotspot": "call",
+          "effects": {
+            "state_update": { "flags.escalation_complete": true },
+            "score_delta": 10,
+            "toast": "Κλήση στον υπεύθυνο ιατρό."
+          },
+          "next_node_id": "n7_gate_documentation_2"
+        },
+        {
+          "id": "opt_wait",
+          "label": "Συνέχιση παρακολούθησης",
+          "target_hotspot": "monitor",
+          "effects": {
+            "score_delta": 0,
+            "toast": "Συνεχίζετε την παρακολούθηση."
+          },
+          "next_node_id": "n8_end_scenario"
+        }
+      ]
+    },
+    {
+      "id": "n7_gate_documentation_2",
+      "type": "gate",
+      "text": "GATE: Καταγραφή επικοινωνίας.",
+      "description": "Καταγράψτε την κλήση στο EHR.",
+      "gate_requirements": {
+        "target_hotspot": "ehr",
+        "required_forms": [
+          {
+            "form_id": "communication_log",
+            "fields": [ "communication" ]
+          }
+        ]
+      },
+      "feedback_blocked": "Εκκρεμεί η καταγραφή της επικοινωνίας στο EHR.",
+      "feedback_success": "Η επικοινωνία καταγράφηκε επιτυχώς.",
+      "effects_on_pass": {
+        "state_update": { "flags.documentation_2_complete": true },
+        "score_delta": 5
+      },
+      "next_node_id": "n8_end_scenario"
+    },
+    {
+      "id": "n8_end_scenario",
+      "type": "end",
+      "text": "Το σενάριο ολοκληρώθηκε.",
+      "debrief_config": {
+        "show_score": true,
+        "show_decision_path": true,
+        "highlight_missed_docs": true,
+        "export_log": true
+      }
+    }
+  ],
+  "logging": {
+    "enabled": true,
+    "log_events": [ "NODE_ENTER", "HOTSPOT_INTERACTION", "OPTION_SELECTED", "EHR_SUBMIT", "VITALS_CHANGE" ],
+    "export_format": "JSON"
+  }
+}

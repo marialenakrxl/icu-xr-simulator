@@ -1,0 +1,173 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #eef2f5;
+  color: #1f2933;
+}
+
+.app-header {
+  height: 70px;
+  background: #1f2937;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+}
+
+.app-header h1 { font-size: 22px; margin: 0; }
+
+.header-buttons button {
+  margin-left: 8px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+#helpBtn { background: #2563eb; color: white; }
+#resetBtn { background: #dc2626; color: white; }
+
+.app-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; padding: 16px; }
+.icu-scene { min-height: 550px; }
+
+.scene-background {
+  position: relative;
+  height: 550px;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+}
+
+.icu-bg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.hotspot-monitor,
+.hotspot-patient,
+.hotspot-ventilator,
+.hotspot-ehr,
+.hotspot-call {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: rgba(255,255,255,0.5);
+  border: 2px solid #333;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.hotspot-monitor:hover,
+.hotspot-patient:hover,
+.hotspot-ventilator:hover,
+.hotspot-ehr:hover,
+.hotspot-call:hover {
+  transform: scale(1.1);
+  background-color: rgba(255,255,255,0.8);
+}
+
+/* Θέσεις hotspots */
+.hotspot-monitor { top: 120px; left: 90px; }
+.hotspot-patient { top: 320px; left: 270px; }
+.hotspot-ventilator { top: 200px; left: 450px; }
+.hotspot-ehr { top: 230px; left: 650px; }
+.hotspot-call { bottom: 100px; right: 120px; }
+
+.side-panel { display: flex; flex-direction: column; gap: 16px; }
+.vitals-panel,
+.scenario-panel,
+.feedback-panel,
+.ehr-panel,
+.help-panel {
+  background: white;
+  border-radius: 12px;
+  padding: 16px;
+  border: 1px solid #d1d5db;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+.vitals-panel h2,
+.scenario-panel h2,
+.feedback-panel h2,
+.ehr-panel h2,
+.help-panel h2 { margin-top: 0; color: #111827; }
+
+.vitals-panel p { display: flex; justify-content: space-between; border-bottom: 1px solid #e5e7eb; padding-bottom: 6px; }
+
+#spo2Value { color: #dc2626; font-weight: bold; }
+
+.ehr-panel { margin: 0 16px 16px 16px; }
+.ehr-panel form { display: flex; flex-direction: column; gap: 8px; }
+
+.ehr-panel label { font-weight: bold; margin-top: 6px; }
+.ehr-panel input,
+.ehr-panel textarea {
+  padding: 10px;
+  border: 1px solid #9ca3af;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+#saveEhrBtn,
+#closeHelpBtn { margin-top: 8px; padding: 10px; border: none; border-radius: 6px; background: #059669; color: white; font-weight: bold; cursor: pointer; }
+#saveEhrBtn:hover,
+#closeHelpBtn:hover { background: #047857; }
+
+.help-panel { position: fixed; top: 120px; left: 50%; transform: translateX(-50%); width: 420px; z-index: 10; border: 2px solid #2563eb; }
+.hidden { display: none; }
+
+.option-button {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 8px;
+  background: #2563eb;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+  text-align: left;
+}
+
+.option-button:hover { background: #1d4ed8; }
+
+.danger-value { color: #dc2626; font-weight: bold; }
+
+.alarm { animation: blinkAlarm 0.8s infinite; background: #dc2626 !important; }
+
+@keyframes blinkAlarm {
+  0% { opacity: 1; }
+  50% { opacity: 0.45; }
+  100% { opacity: 1; }
+}
+
+.debrief-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; margin-top: 10px; }
+.debrief-box h3 { margin-top: 0; }
+
+@media (max-width: 900px) {
+  .app-layout { grid-template-columns: 1fr; }
+  .scene-background { height: 480px; }
+}
+
+.ehr-info-box { background: #f1f5f9; border-left: 5px solid #2563eb; padding: 12px; border-radius: 8px; margin-bottom: 16px; }
+.ehr-info-box h3 { margin-top: 0; }
+.ehr-info-box p { margin: 6px 0; }
+.ehr-panel h3 { margin-top: 18px; margin-bottom: 8px; color: #1f2937; border-bottom: 1px solid #e5e7eb; padding-bottom: 4px; }
+
+.ehr-panel select { padding: 10px; border: 1px solid #9ca3af; border-radius: 6px; font-size: 14px; background: white; }
+
+.hotspot-pulse { animation: pulseAnimation 1s infinite; box-shadow: 0 0 10px 3px #facc15; }
+
+@keyframes pulseAnimation {
+  0% { transform: scale(1); box-shadow: 0 0 10px 3px #facc15; }
+  50% { transform: scale(1.1); box-shadow: 0 0 20px 6px #facc15; }
+  100% { transform: scale(1); box-shadow: 0 0 10px 3px #facc15; }
+}

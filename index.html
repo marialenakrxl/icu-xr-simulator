@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ICU XR Simulator Project</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header class="app-header">
+        <h1>Προσομοίωση ΜΕΘ - ICU XR Simulator</h1>
+        <div class="header-buttons">
+            <button id="helpBtn">Βοήθεια</button>
+            <button id="resetBtn">Reset</button>
+        </div>
+    </header>
+
+
+    <div class="scenario-loader">
+        <select id="scenarioSelect">
+            <option value="scenario.json">Hypoxia Scenario</option>
+            <option value="scenario2.json">Cardiac Scenario</option>
+        </select>
+
+        <button id="loadScenarioBtn">Load Scenario</button>
+    </div>
+
+
+    <main class="app-layout">
+
+        <section class="icu-scene">
+            <div class="scene-background">
+                <img src="assets/meth_static.png" alt="ICU Background" class="icu-bg">
+
+                <!-- Hotspots -->
+                <button class="hotspot-monitor" data-hotspot="monitor">
+                    <canvas id="monitorCanvas" width="200" height="80" style="border-radius:6px; display:block; margin-top:10px;"></canvas>
+                </button>
+                <button class="hotspot-patient" data-hotspot="patient"></button>
+                <button class="hotspot-ventilator" data-hotspot="ventilator"></button>
+                <button class="hotspot-ehr" data-hotspot="ehr"></button>
+                <button class="hotspot-call" data-hotspot="call"></button>
+            </div>
+        </section>
+
+        <aside class="side-panel">
+            <section class="vitals-panel">
+                <h2>Ζωτικά Σημεία</h2>
+                <p><strong>HR:</strong> <span id="hrValue">110</span></p>
+                <p><strong>SpO2:</strong> <span id="spo2Value">88</span>%</p>
+                <p><strong>RR:</strong> <span id="rrValue">24</span></p>
+                <p><strong>BP:</strong> <span id="bpValue">125/80</span></p>
+                <p><strong>Temp:</strong> <span id="tempValue">37.0</span>°C</p>
+                <p><strong>Score:</strong> <span id="scoreValue">100</span></p>
+            </section>
+
+            <section class="scenario-panel">
+                <h2>Σενάριο</h2>
+                <p id="scenarioText">
+                    Βρίσκεστε στη ΜΕΘ. Ο ασθενής εμφανίζει πτώση κορεσμού.
+                </p>
+                <div id="optionsArea"></div>
+            </section>
+
+            <section class="feedback-panel">
+                <h2>Ανάδραση</h2>
+                <p id="feedbackText">Καμία ενέργεια ακόμη.</p>
+            </section>
+        </aside>
+    </main>
+
+    <section class="ehr-panel" id="ehrPanel">
+        <h2>Ηλεκτρονικός Φάκελος Υγείας - EHR</h2>
+        <div class="ehr-info-box">
+            <h3>Στοιχεία Ασθενούς</h3>
+            <p><strong>Κλίνη:</strong> 1</p>
+            <p><strong>Περιστατικό:</strong> Πτώση κορεσμού οξυγόνου</p>
+            <p><strong>Τρέχουσα κατάσταση:</strong> Υπό παρακολούθηση</p>
+        </div>
+
+        <form id="ehrForm">
+            <h3>Φόρμα Κλινικής Αξιολόγησης</h3>
+            <label for="observation">Παρατήρηση ασθενούς *</label>
+            <textarea id="observation" name="observation" rows="3" placeholder="π.χ. Ο ασθενής παρουσιάζει δύσπνοια και χαμηλό SpO2."></textarea>
+
+            <label for="skinColor">Χρώμα δέρματος</label>
+            <select id="skinColor" name="skinColor">
+                <option value="">Επιλέξτε</option>
+                <option value="normal">Φυσιολογικό</option>
+                <option value="pale">Ωχρό</option>
+                <option value="cyanosis">Κυάνωση</option>
+            </select>
+
+            <label for="consciousness">Επίπεδο συνείδησης</label>
+            <select id="consciousness" name="consciousness">
+                <option value="">Επιλέξτε</option>
+                <option value="alert">Σε εγρήγορση</option>
+                <option value="confused">Σύγχυση</option>
+                <option value="unresponsive">Μη ανταποκρινόμενος</option>
+            </select>
+
+            <h3>Φόρμα Παρέμβασης / Ρύθμισης</h3>
+            <label for="fio2">Ρύθμιση FiO2 *</label>
+            <input type="text" id="fio2" name="fio2" placeholder="π.χ. 100%">
+            <label for="device">Συσκευή παρέμβασης</label>
+            <select id="device" name="device">
+                <option value="">Επιλέξτε</option>
+                <option value="ventilator">Αναπνευστήρας</option>
+                <option value="oxygen">Παροχή οξυγόνου</option>
+                <option value="monitor">Μόνιτορ</option>
+            </select>
+
+            <h3>Ημερολόγιο Επικοινωνίας</h3>
+            <label for="communication">Καταγραφή επικοινωνίας *</label>
+            <textarea id="communication" name="communication" rows="3" placeholder="π.χ. Έγινε κλήση στον υπεύθυνο ιατρό και δόθηκαν οδηγίες."></textarea>
+
+            <button type="button" id="saveEhrBtn">Αποθήκευση EHR</button>
+        </form>
+    </section>
+
+    <section class="help-panel hidden" id="helpPanel">
+        <h2>Βοήθεια Χρήστη</h2>
+        <p>
+            Πατήστε στα ενεργά σημεία της ΜΕΘ για να αλληλεπιδράσετε με το περιβάλλον.
+            Παρακολουθήστε τα ζωτικά σημεία, πάρτε αποφάσεις και συμπληρώστε το EHR όταν ζητηθεί.
+        </p>
+        <button id="closeHelpBtn">Κλείσιμο</button>
+    </section>
+
+    <audio id="audioSound" src="alert.mp3" preload="auto" loop></audio>
+    <script src="script.js"></script>
+</body>
+</html>

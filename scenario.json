@@ -1,0 +1,316 @@
+{
+  "schema_version": "1.0",
+  "scenario_meta": {
+    "id": "icu_scenario_hypoxia_v1",
+    "title": "ΜΕΘ: Διαχείριση Υποξαιμίας & Αναπνευστήρα",
+    "description": "Σενάριο διαχείρισης πτώσης κορεσμού με χρήση αναπνευστήρα και υποχρεωτική ψηφιακή τεκμηρίωση.",
+    "estimated_duration_minutes": 8,
+    "difficulty": "Intermediate",
+    "learning_goals": [
+      "Αναγνώριση κλινικού συναγερμού SpO2",
+      "Αλληλεπίδραση με hotspots",
+      "Χρήση Documentation Gates στο e-Health module",
+      "Τήρηση πρωτοκόλλου κλιμάκωσης"
+    ]
+  },
+  "initial_state": {
+    "time_elapsed": 0,
+    "current_score": 100,
+    "flags": {
+      "assessment_complete": false,
+      "oxygen_adjusted": false,
+      "documentation_1_complete": false,
+      "escalation_complete": false,
+      "documentation_2_complete": false
+    },
+    "vitals": {
+      "hr": 110,
+      "spo2": 88,
+      "rr": 24,
+      "bp": "125/80",
+      "temp": 37.0
+    },
+    "ui": {
+      "active_hotspots": [
+        "monitor",
+        "patient",
+        "ventilator",
+        "ehr",
+        "call"
+      ],
+      "monitor_alert": true
+    }
+  },
+  "hotspots": [
+    {
+      "id": "monitor",
+      "label": "Μόνιτορ Ζωτικών"
+    },
+    {
+      "id": "patient",
+      "label": "Ασθενής / Κλίνη"
+    },
+    {
+      "id": "ventilator",
+      "label": "Αναπνευστήρας"
+    },
+    {
+      "id": "ehr",
+      "label": "Τερματικό EHR"
+    },
+    {
+      "id": "call",
+      "label": "Κουμπί Κλήσης"
+    }
+  ],
+  "ehr_config": {
+    "forms": {
+      "assessment_form": {
+        "title": "Κλινική Αξιολόγηση",
+        "fields": [
+          "observation"
+        ]
+      },
+      "intervention_form": {
+        "title": "Παρεμβάσεις / Ρυθμίσεις",
+        "fields": [
+          "fio2"
+        ]
+      },
+      "communication_log": {
+        "title": "Ημερολόγιο Επικοινωνίας",
+        "fields": [
+          "communication"
+        ]
+      }
+    }
+  },
+  "rules": {
+    "global_rules": [
+      {
+        "id": "rule_hypoxia_alarm",
+        "condition": {
+          "vitals.spo2": {
+            "lt": 90
+          }
+        },
+        "effects": [
+          {
+            "type": "ui_visual",
+            "target": "monitor",
+            "state": "blinking_red"
+          },
+          {
+            "type": "ui_toast",
+            "style": "danger",
+            "message": "ΣΥΝΑΓΕΡΜΟΣ: SpO2 < 90%."
+          }
+        ]
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "n1_start",
+      "type": "message",
+      "text": "Βρίσκεστε στη ΜΕΘ. Ο ασθενής στην κλίνη 1 εμφανίζει ξαφνική δύσπνοια. Το μόνιτορ χτυπάει και δείχνει SpO2: 88%.",
+      "next_node_id": "n2_initial_decision"
+    },
+    {
+      "id": "n2_initial_decision",
+      "type": "decision",
+      "text": "Ποια είναι η πρώτη σας ενέργεια;",
+      "options": [
+        {
+          "id": "opt_assess",
+          "label": "Άμεση αξιολόγηση ασθενούς",
+          "target_hotspot": "patient",
+          "effects": {
+            "score_delta": 10,
+            "state_update": {
+              "flags.assessment_complete": true
+            },
+            "toast": "Παρατηρείτε δύσπνοια και ταχύπνοια."
+          },
+          "next_node_id": "n3_intervention"
+        },
+        {
+          "id": "opt_check_monitor",
+          "label": "Έλεγχος μόνιτορ ζωτικών",
+          "target_hotspot": "monitor",
+          "effects": {
+            "score_delta": 5,
+            "toast": "Βλέπετε πτώση SpO2 τα τελευταία λεπτά."
+          },
+          "next_node_id": "n3_intervention"
+        }
+      ],
+      "timeout": {
+        "seconds": 30,
+        "on_timeout_effects": {
+          "vitals_update": {
+            "spo2": 85,
+            "hr": 120
+          },
+          "score_delta": -10,
+          "toast": "Καθυστέρηση. Το SpO2 έπεσε στο 85%."
+        },
+        "next_node_id": "n3_intervention"
+      }
+    },
+    {
+      "id": "n3_intervention",
+      "type": "decision",
+      "text": "Χρειάζεται παρέμβαση στον αναπνευστήρα. Τι επιλέγετε;",
+      "options": [
+        {
+          "id": "opt_increase_o2",
+          "label": "Αύξηση FiO2 στο 100%",
+          "target_hotspot": "ventilator",
+          "effects": {
+            "state_update": {
+              "flags.oxygen_adjusted": true
+            },
+            "vitals_update": {
+              "spo2": 94,
+              "hr": 100
+            },
+            "score_delta": 20,
+            "toast": "Η ρύθμιση έγινε. Το SpO2 ανεβαίνει."
+          },
+          "next_node_id": "n4_gate_documentation_1"
+        },
+        {
+          "id": "opt_do_nothing",
+          "label": "Καμία αλλαγή - αναμονή",
+          "target_hotspot": "patient",
+          "effects": {
+            "vitals_update": {
+              "spo2": 80,
+              "hr": 130
+            },
+            "score_delta": -20,
+            "toast": "Κρίσιμο λάθος. Ο ασθενής αποκορεώνεται."
+          },
+          "next_node_id": "n4_gate_documentation_1"
+        }
+      ]
+    },
+    {
+      "id": "n4_gate_documentation_1",
+      "type": "gate",
+      "text": "GATE: Τεκμηρίωση αξιολόγησης και παρέμβασης.",
+      "description": "Το σύστημα μπλοκάρει τη συνέχεια μέχρι να συμπληρωθούν τα απαιτούμενα πεδία στο EHR.",
+      "gate_requirements": {
+        "target_hotspot": "ehr",
+        "required_forms": [
+          {
+            "form_id": "assessment_form",
+            "fields": [
+              "observation"
+            ]
+          },
+          {
+            "form_id": "intervention_form",
+            "fields": [
+              "fio2"
+            ]
+          }
+        ]
+      },
+      "feedback_blocked": "Πρέπει να συμπληρώσετε την παρατήρηση ασθενούς και τη ρύθμιση FiO2 στο EHR.",
+      "feedback_success": "Η τεκμηρίωση αποθηκεύτηκε.",
+      "effects_on_pass": {
+        "state_update": {
+          "flags.documentation_1_complete": true
+        },
+        "score_delta": 10
+      },
+      "next_node_id": "n5_reassessment"
+    },
+    {
+      "id": "n5_reassessment",
+      "type": "message",
+      "text": "5 λεπτά αργότερα, η κατάσταση έχει σταθεροποιηθεί. Το SpO2 είναι 94%, αλλά ο ασθενής παραμένει ταχύπνοος.",
+      "next_node_id": "n6_escalation_decision"
+    },
+    {
+      "id": "n6_escalation_decision",
+      "type": "decision",
+      "text": "Χρειάζεται περαιτέρω ενέργεια;",
+      "options": [
+        {
+          "id": "opt_call_doc",
+          "label": "Κλήση υπεύθυνου ιατρού",
+          "target_hotspot": "call",
+          "effects": {
+            "state_update": {
+              "flags.escalation_complete": true
+            },
+            "score_delta": 10,
+            "toast": "Έγινε κλήση στον υπεύθυνο ιατρό."
+          },
+          "next_node_id": "n7_gate_documentation_2"
+        },
+        {
+          "id": "opt_wait",
+          "label": "Συνέχιση παρακολούθησης",
+          "target_hotspot": "monitor",
+          "effects": {
+            "score_delta": 0,
+            "toast": "Συνεχίζετε την παρακολούθηση."
+          },
+          "next_node_id": "n8_end_scenario"
+        }
+      ]
+    },
+    {
+      "id": "n7_gate_documentation_2",
+      "type": "gate",
+      "text": "GATE: Καταγραφή επικοινωνίας.",
+      "description": "Καταγράψτε την κλήση στο EHR.",
+      "gate_requirements": {
+        "target_hotspot": "ehr",
+        "required_forms": [
+          {
+            "form_id": "communication_log",
+            "fields": [
+              "communication"
+            ]
+          }
+        ]
+      },
+      "feedback_blocked": "Εκκρεμεί η καταγραφή της επικοινωνίας στο EHR.",
+      "feedback_success": "Η επικοινωνία καταγράφηκε επιτυχώς.",
+      "effects_on_pass": {
+        "state_update": {
+          "flags.documentation_2_complete": true
+        },
+        "score_delta": 5
+      },
+      "next_node_id": "n8_end_scenario"
+    },
+    {
+      "id": "n8_end_scenario",
+      "type": "end",
+      "text": "Το σενάριο ολοκληρώθηκε.",
+      "debrief_config": {
+        "show_score": true,
+        "show_decision_path": true,
+        "highlight_missed_docs": true,
+        "export_log": true
+      }
+    }
+  ],
+  "logging": {
+    "enabled": true,
+    "log_events": [
+      "NODE_ENTER",
+      "HOTSPOT_INTERACTION",
+      "OPTION_SELECTED",
+      "EHR_SUBMIT",
+      "VITALS_CHANGE"
+    ],
+    "export_format": "JSON"
+  }
+}
